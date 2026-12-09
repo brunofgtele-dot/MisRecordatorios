@@ -1,8 +1,8 @@
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     id("com.google.devtools.ksp")
+    id("com.google.gms.google-services")
 }
 
 // ============================================
@@ -34,8 +34,6 @@ android {
 
         testInstrumentationRunner =
             "androidx.test.runner.AndroidJUnitRunner"
-
-        // URL configurable para Retrofit
 
         buildConfigField(
             "String",
@@ -89,28 +87,19 @@ dependencies {
     )
 
     implementation(libs.androidx.activity.compose)
-
     implementation(libs.androidx.compose.material3)
-
     implementation(libs.androidx.compose.ui)
-
     implementation(libs.androidx.compose.ui.graphics)
-
     implementation(libs.androidx.compose.ui.tooling.preview)
-
 
     // ========================================
     // 2. ANDROID CORE Y LIFECYCLE
     // ========================================
 
     implementation(libs.androidx.core.ktx)
-
     implementation(libs.androidx.lifecycle.runtime.ktx)
-
     implementation(libs.androidx.lifecycle.viewmodel.compose)
-
     implementation(libs.androidx.lifecycle.runtime.compose)
-
 
     // ========================================
     // 3. NAVIGATION COMPOSE
@@ -118,13 +107,11 @@ dependencies {
 
     implementation(libs.androidx.navigation.compose)
 
-
     // ========================================
     // 4. CORRUTINAS
     // ========================================
 
     implementation(libs.kotlinx.coroutines.android)
-
 
     // ========================================
     // 5. DATASTORE PREFERENCES
@@ -133,7 +120,6 @@ dependencies {
     implementation(
         "androidx.datastore:datastore-preferences:1.1.7"
     )
-
 
     // ========================================
     // 6. ROOM DATABASE
@@ -152,7 +138,6 @@ dependencies {
         "androidx.room:room-compiler:2.8.4"
     )
 
-
     // ========================================
     // 7. RETROFIT
     // ========================================
@@ -164,7 +149,6 @@ dependencies {
     implementation(
         "com.squareup.retrofit2:converter-gson:2.11.0"
     )
-
 
     // ========================================
     // 8. OKHTTP
@@ -178,16 +162,15 @@ dependencies {
         "com.squareup.okhttp3:logging-interceptor:4.12.0"
     )
 
-    androidTestImplementation("com.squareup.okhttp3:mockwebserver:4.12.0"
+    androidTestImplementation(
+        "com.squareup.okhttp3:mockwebserver:4.12.0"
     )
-
 
     // ========================================
     // 9. PRUEBAS UNITARIAS
     // ========================================
 
     testImplementation(libs.junit)
-
 
     // ========================================
     // 10. PRUEBAS INSTRUMENTADAS
@@ -209,7 +192,6 @@ dependencies {
         libs.androidx.junit
     )
 
-
     // ========================================
     // 11. HERRAMIENTAS DE DESARROLLO
     // ========================================
@@ -221,5 +203,20 @@ dependencies {
     debugImplementation(
         libs.androidx.compose.ui.tooling
     )
+
+    // ========================================
+    // 12. API 4: FIREBASE
+    // ========================================
+
+    implementation(
+        platform("com.google.firebase:firebase-bom:34.7.0")
+    )
+
+    implementation("com.google.firebase:firebase-auth")
+
+    implementation("com.google.firebase:firebase-firestore")
+
+    implementation(
+        "org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2"
+    )
 }
- 

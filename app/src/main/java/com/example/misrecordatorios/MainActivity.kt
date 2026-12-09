@@ -1,5 +1,6 @@
 package com.example.misrecordatorios
 
+import android.app.Application
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -9,12 +10,18 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.misrecordatorios.data.auth.EstadoAutenticacion
+import com.example.misrecordatorios.navigation.AppNavigation
 import com.example.misrecordatorios.navigation.AuthNavigation
 import com.example.misrecordatorios.ui.auth.AuthViewModel
 import com.example.misrecordatorios.viewmodel.PreferenciasViewModel
+import com.example.misrecordatorios.viewmodel.RecordatoriosViewModel
 
 class MainActivity : ComponentActivity() {
 
@@ -41,7 +48,6 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(Unit) {
                 authViewModel.validarSesion()
             }
-
 
             val esquemaColores = if (
                 preferencias.temaOscuro
@@ -74,41 +80,18 @@ class MainActivity : ComponentActivity() {
 
                         is EstadoAutenticacion.Autenticado -> {
 
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(24.dp),
-                                horizontalAlignment =
-                                    Alignment.CenterHorizontally,
-                                verticalArrangement =
-                                    Arrangement.Center
-                            ) {
+                            key(estado.usuario.uid) {
 
-                                Text(
-                                    text = "Sesión iniciada",
-                                    style = MaterialTheme
-                                        .typography.headlineMedium
-                                )
-
-                                Spacer(
-                                    modifier = Modifier.height(16.dp)
-                                )
-
-                                Text(
-                                    text = estado.usuario.correo
-                                )
-
-                                Spacer(
-                                    modifier = Modifier.height(24.dp)
-                                )
-
-                                Button(
-                                    onClick = {
+                                ContenidoAutenticado(
+                                    application = application,
+                                    uid = estado.usuario.uid,
+                                    correo = estado.usuario.correo,
+                                    preferenciasViewModel =
+                                        preferenciasViewModel,
+                                    onCerrarSesion = {
                                         authViewModel.cerrarSesion()
                                     }
-                                ) {
-                                    Text("Cerrar sesión")
-                                }
+                                )
                             }
                         }
 
@@ -121,6 +104,112 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ContenidoAutenticado(
+    application: Application,
+    uid: String,
+    correo: String,
+    preferenciasViewModel: PreferenciasViewModel,
+    onCerrarSesion: () -> Unit
+) {
+
+    val propietario = remember(uid) {
+
+        object : ViewModelStoreOwner {
+
+            override val viewModelStore =
+                ViewModelStore()
+        }
+    }
+
+    DisposableEffect(propietario) {
+
+        onDispose {
+
+            propietario.viewModelStore.clear()
+        }
+    }
+
+    val factory = remember(application, uid) {
+
+        object : ViewModelProvider.Factory {
+
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(
+                modelClass: Class<T>
+            ): T {
+
+                if (
+                    modelClass ==
+                    RecordatoriosViewModel::class.java
+                ) {
+
+                    return RecordatoriosViewModel(
+                        application = application,
+                        uid = uid
+                    ) as T
+                }
+
+                throw IllegalArgumentException(
+                    "ViewModel desconocido."
+                )
+            }
+        }
+    }
+
+    val recordatoriosViewModel: RecordatoriosViewModel =
+        viewModel(
+            viewModelStoreOwner = propietario,
+            factory = factory
+        )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+    ) {
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = 12.dp,
+                    vertical = 4.dp
+                ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            Text(
+                text = correo,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodySmall
+            )
+
+            TextButton(
+                onClick = onCerrarSesion
+            ) {
+                Text("Cerrar sesión")
+            }
+        }
+
+        HorizontalDivider()
+
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+        ) {
+
+            AppNavigation(
+                preferenciasViewModel =
+                    preferenciasViewModel,
+                recordatoriosViewModel =
+                    recordatoriosViewModel
+            )
         }
     }
 }

@@ -1,4 +1,3 @@
-
 package com.example.misrecordatorios.viewmodel
 
 import android.app.Application
@@ -32,7 +31,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 class RecordatoriosViewModel(
-    application: Application
+    application: Application,
+    val uid: String
 ) : AndroidViewModel(application) {
 
     // ============================================
@@ -40,14 +40,14 @@ class RecordatoriosViewModel(
     // ============================================
 
     private val database =
-        RecordatoriosDatabase.obtenerInstancia(application)
+        RecordatoriosDatabase.obtenerInstancia(application, uid)
 
     // ============================================
     // 2. REPOSITORIO LOCAL-FIRST
     // ============================================
 
     private val repository =
-        RecordatoriosRepository(database = database)
+        RecordatoriosRepository(dao = database.recordatorioDao())
 
     // ============================================
     // 3. MONITOR DE CONECTIVIDAD
@@ -201,7 +201,7 @@ class RecordatoriosViewModel(
 
         cargarRecordatorios()
 
-        sincronizacionAutomatica.iniciar()
+        // Sincronizacion remota deshabilitada hasta integrar Firestore.
     }
 
     // ============================================
@@ -597,6 +597,14 @@ class RecordatoriosViewModel(
 
         return sincronizacionMutex.withLock {
 
+            if (!repository.tieneSincronizadorConfigurado()) {
+                return@withLock ResultadoSincronizacion.Error(
+                    resumen = ResumenSincronizacion(),
+                    mensaje = "Sincronizacion remota aun no configurada.",
+                    reintentable = false
+                )
+            }
+
             if (!conectado.value) {
 
                 val mensaje =
@@ -676,6 +684,11 @@ class RecordatoriosViewModel(
         reintentarErrores: Boolean = true
     ) {
 
+        if (!repository.tieneSincronizadorConfigurado()) {
+            _errorSincronizacion.value = "Sincronizacion remota aun no configurada."
+            return
+        }
+
         if (
             sincronizacionJob?.isActive == true ||
             sincronizando.value
@@ -724,6 +737,8 @@ class RecordatoriosViewModel(
 
     fun cancelarSincronizacion() {
 
+        if (!repository.tieneSincronizadorConfigurado()) return
+
         reactivacionAutomaticaJob?.cancel()
 
         sincronizacionAutomatica.detener()
@@ -754,6 +769,8 @@ class RecordatoriosViewModel(
     // ============================================
 
     fun iniciarSincronizacionAutomatica() {
+
+        if (!repository.tieneSincronizadorConfigurado()) return
 
         reactivacionAutomaticaJob?.cancel()
 
@@ -884,4 +901,4 @@ class RecordatoriosViewModel(
         super.onCleared()
     }
 }
- 
+

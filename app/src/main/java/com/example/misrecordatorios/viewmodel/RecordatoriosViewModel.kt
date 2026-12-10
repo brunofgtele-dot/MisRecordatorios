@@ -1,6 +1,7 @@
 package com.example.misrecordatorios.viewmodel
 
 import android.app.Application
+import com.google.firebase.auth.FirebaseAuth
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 
@@ -47,7 +48,7 @@ class RecordatoriosViewModel(
     // ============================================
 
     private val repository =
-        RecordatoriosRepository(dao = database.recordatorioDao())
+        RecordatoriosRepository(database = database, uid = uid)
 
     // ============================================
     // 3. MONITOR DE CONECTIVIDAD
@@ -153,6 +154,8 @@ class RecordatoriosViewModel(
 
     private var reactivacionAutomaticaJob: Job? = null
 
+    private var conexionJob: Job? = null
+
     // ============================================
     // 13. CONTROL DE CONCURRENCIA
     // ============================================
@@ -201,7 +204,7 @@ class RecordatoriosViewModel(
 
         cargarRecordatorios()
 
-        // Sincronizacion remota deshabilitada hasta integrar Firestore.
+        iniciarSincronizacionAutomatica()
     }
 
     // ============================================
@@ -597,6 +600,14 @@ class RecordatoriosViewModel(
 
         return sincronizacionMutex.withLock {
 
+            if (FirebaseAuth.getInstance().currentUser?.uid != uid) {
+                return@withLock ResultadoSincronizacion.Error(
+                    resumen = ResumenSincronizacion(),
+                    mensaje = "La sesion no corresponde al usuario.",
+                    reintentable = false
+                )
+            }
+
             if (!repository.tieneSincronizadorConfigurado()) {
                 return@withLock ResultadoSincronizacion.Error(
                     resumen = ResumenSincronizacion(),
@@ -715,7 +726,7 @@ class RecordatoriosViewModel(
 
             if (!sincronizacionAutomatica.estaActiva()) {
 
-                sincronizacionAutomatica.iniciar()
+                activarSincronizacionConDescarga()
             }
         }
     }
@@ -741,6 +752,8 @@ class RecordatoriosViewModel(
 
         reactivacionAutomaticaJob?.cancel()
 
+        conexionJob?.cancel()
+        conexionJob = null
         sincronizacionAutomatica.detener()
 
         sincronizacionJob?.cancel()
@@ -760,7 +773,7 @@ class RecordatoriosViewModel(
 
                 delay(30000L)
 
-                sincronizacionAutomatica.iniciar()
+                activarSincronizacionConDescarga()
             }
     }
 
@@ -768,13 +781,29 @@ class RecordatoriosViewModel(
     // 35. ACTIVAR SINCRONIZACION AUTOMATICA
     // ============================================
 
+    private fun activarSincronizacionConDescarga() {
+        sincronizacionAutomatica.iniciar()
+
+        if (conexionJob?.isActive == true) return
+
+        conexionJob = viewModelScope.launch {
+            conectado.collect { disponible ->
+                if (disponible) {
+                    ejecutarSincronizacionInterna(
+                        reintentarErrores = true
+                    )
+                }
+            }
+        }
+    }
+
     fun iniciarSincronizacionAutomatica() {
 
         if (!repository.tieneSincronizadorConfigurado()) return
 
         reactivacionAutomaticaJob?.cancel()
 
-        sincronizacionAutomatica.iniciar()
+        activarSincronizacionConDescarga()
     }
 
     // ============================================
@@ -785,6 +814,8 @@ class RecordatoriosViewModel(
 
         reactivacionAutomaticaJob?.cancel()
 
+        conexionJob?.cancel()
+        conexionJob = null
         sincronizacionAutomatica.detener()
     }
 
@@ -888,6 +919,8 @@ class RecordatoriosViewModel(
 
         reactivacionAutomaticaJob?.cancel()
 
+        conexionJob?.cancel()
+        conexionJob = null
         sincronizacionAutomatica.detener()
 
         monitorConectividad.detenerMonitoreo()

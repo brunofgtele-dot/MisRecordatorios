@@ -1,10 +1,11 @@
-
 package com.example.misrecordatorios.data.sync
 
 import androidx.room.withTransaction
 import com.example.misrecordatorios.data.local.RecordatorioEntity
 import com.example.misrecordatorios.data.local.RecordatoriosDatabase
 import com.example.misrecordatorios.data.remote.RecordatoriosRemoteDataSource
+import com.example.misrecordatorios.data.remote.RecordatoriosRemoteContract
+import com.example.misrecordatorios.data.remote.RetrofitRemoteAdapter
 import com.example.misrecordatorios.data.remote.ResultadoRemoto
 import com.example.misrecordatorios.data.remote.obtenerCodigoHttp
 import com.example.misrecordatorios.data.remote.toDto
@@ -17,10 +18,15 @@ class RecordatoriosSyncManager(
 
     private val database: RecordatoriosDatabase,
 
-    private val remoteDataSource: RecordatoriosRemoteDataSource =
-        RecordatoriosRemoteDataSource()
+    private val remoteDataSource: RecordatoriosRemoteContract =
+        RetrofitRemoteAdapter()
 
 ) {
+
+    constructor(
+        database: RecordatoriosDatabase,
+        remoteDataSource: RecordatoriosRemoteDataSource
+    ) : this(database, RetrofitRemoteAdapter(remoteDataSource))
 
     // ============================================
     // 1. ACCESO A ROOM
